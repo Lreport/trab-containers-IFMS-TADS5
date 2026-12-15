@@ -1,0 +1,59 @@
+name: trabalho-02-biblioteca
+
+x-api: &api
+  depends_on:
+    postgres:
+      condition: service_healthy
+  environment:
+    SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/biblioteca
+    SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+    SPRING_DATASOURCE_USERNAME: biblioteca
+    SPRING_DATASOURCE_PASSWORD: &senha ${BIBLIOTECA_SENHA:-biblioteca_local}
+    SPRING_H2_CONSOLE_ENABLED: "false"
+    SPRING_JPA_SHOW_SQL: "false"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: biblioteca
+      POSTGRES_USER: biblioteca
+      POSTGRES_PASSWORD: *senha
+    volumes:
+      - dados-biblioteca:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "biblioteca", "-d", "biblioteca"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  leitores:
+    <<: *api
+    build:
+      context: ./leitor
+      dockerfile: ../Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/leitores"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 6
+
+  emprestimos:
+    <<: *api
+    build:
+      context: ./emprestimo
+      dockerfile: ../Dockerfile
+    ports:
+      - "127.0.0.1:8081:8081"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/emprestimos"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 6
+
+volumes:
+  dados-biblioteca:
