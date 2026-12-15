@@ -1,0 +1,32 @@
+name: trabalho-01-redes
+
+services:
+  servidor:
+    build: .
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+    networks:
+      - rede-a
+
+  cliente-a:
+    image: curlimages/curl:8.24.0
+    entrypoint: ["sleep", "86400"]
+    init: true
+    networks:
+      - rede-a
+
+  cliente-b:
+    image: curlimages/curl:8.24.0
+    entrypoint: ["sleep", "86400"]
+    init: true
+    networks:
+      - rede-b
+
+networks:
+  rede-a:
+    driver: bridge
+  rede-b:
+    driver: bridge
